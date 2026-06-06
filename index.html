@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Student Mark Visualization | Interactive Bar Chart</title>
+    <!-- Chart.js CDN for simple, responsive graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Optional: Font Awesome for subtle icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f0f7ff 0%, #e9eef5 100%);
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem 1.5rem;
+        }
+
+        /* main card container */
+        .dashboard {
+            max-width: 1300px;
+            width: 100%;
+            background: rgba(255,255,255,0.75);
+            backdrop-filter: blur(2px);
+            border-radius: 2rem;
+            box-shadow: 0 25px 45px -12px rgba(0,0,0,0.25), 0 1px 2px rgba(0,0,0,0.05);
+            overflow: hidden;
+            padding: 1.8rem 2rem 2rem 2rem;
+            transition: all 0.2s;
+        }
+
+        /* header section */
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 1.8rem;
+            border-bottom: 2px solid rgba(59, 130, 246, 0.3);
+            padding-bottom: 1rem;
+        }
+
+        .title-section h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1E3C72, #2A5298);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+        }
+
+        .title-section p {
+            color: #2c3e66;
+            font-weight: 500;
+            margin-top: 0.3rem;
+            font-size: 0.9rem;
+        }
+
+        .stats-badge {
+            background: #ffffffdd;
+            backdrop-filter: blur(4px);
+            padding: 0.5rem 1rem;
+            border-radius: 60px;
+            font-weight: 600;
+            color: #1e40af;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+            font-size: 0.9rem;
+        }
+
+        /* two column layout: controls + chart */
+        .main-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            margin-top: 1rem;
+        }
+
+        /* left panel: student list & mark editor */
+        .control-panel {
+            flex: 1.2;
+            min-width: 260px;
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.2rem 1.2rem 1.5rem;
+            box-shadow: 0 12px 22px -12px rgba(0, 0, 0, 0.1);
+            transition: all 0.2s;
+        }
+
+        .control-panel h3 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #0f2b3d;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border-left: 4px solid #3b82f6;
+            padding-left: 0.7rem;
+        }
+
+        .student-list {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-bottom: 1.8rem;
+            padding-right: 0.3rem;
+        }
+
+        .student-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8fafc;
+            margin-bottom: 0.75rem;
+            padding: 0.7rem 0.9rem;
+            border-radius: 1rem;
+            transition: all 0.2s;
+            border: 1px solid #e2edff;
+        }
+
+        .student-item:hover {
+            background: #eef4ff;
+            transform: translateX(3px);
+        }
+
+        .student-name {
+            font-weight: 600;
+            color: #1e293b;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .student-name i {
+            color: #3b82f6;
+            width: 1.4rem;
+        }
+
+        .mark-input-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: white;
+            padding: 0.2rem 0.2rem 0.2rem 0.6rem;
+            border-radius: 2rem;
+            border: 1px solid #cbd5e1;
+        }
+
+        .mark-input-group input {
+            width: 70px;
+            padding: 0.4rem 0.3rem;
+            text-align: center;
+            font-weight: 600;
+            border: none;
+            background: transparent;
+            font-size: 0.9rem;
+            outline: none;
+            color: #0f172a;
+        }
+
+        .mark-input-group input:focus {
+            border-bottom: 1px solid #3b82f6;
+        }
+
+        .mark-input-group span {
+            font-size: 0.7rem;
+            font-weight: 500;
+            background: #e2e8f0;
+            padding: 0.2rem 0.5rem;
+            border-radius: 30px;
+            color: #334155;
+        }
+
+        .btn-update {
+            background: #3b82f6;
+            border: none;
+            color: white;
+            padding: 0.2rem 0.8rem;
+            border-radius: 2rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-update:hover {
+            background: #2563eb;
+            transform: scale(0.96);
+        }
+
+        .add-student-area {
+            margin-top: 0.8rem;
+            border-top: 1px dashed #cbd5e1;
+            padding-top: 1.2rem;
+            display: flex;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .add-student-area input {
+            flex: 2;
+            padding: 0.6rem 0.8rem;
+            border-radius: 2rem;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            font-weight: 500;
+            outline: none;
+        }
+
+        .add-student-area button {
+            background: #10b981;
+            border: none;
+            color: white;
+            padding: 0.6rem 1rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .add-student-area button:hover {
+            background: #059669;
+        }
+
+        .reset-btn {
+            background: #f1f5f9;
+            color: #475569;
+            margin-top: 0.8rem;
+            width: 100%;
+            border: 1px solid #cbd5e1;
+            padding: 0.5rem;
+            border-radius: 2rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .reset-btn:hover {
+            background: #e2e8f0;
+        }
+
+        /* chart panel */
+        .chart-panel {
+            flex: 2;
+            min-width: 300px;
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1rem 1rem 1.2rem;
+            box-shadow: 0 12px 22px -12px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 380px;
+            width: 100%;
+        }
+
+        canvas {
+            max-height: 100%;
+            width: 100%;
+        }
+
+        .chart-legend-note {
+            text-align: center;
+            font-size: 0.8rem;
+            color: #4b5563;
+            margin-top: 1rem;
+            border-top: 1px solid #eef2ff;
+            padding-top: 0.9rem;
+        }
+
+        .footer-note {
+            margin-top: 2rem;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #5b6e8c;
+        }
+
+        @media (max-width: 780px) {
+            .dashboard {
+                padding: 1rem;
+            }
+            .main-content {
+                gap: 1rem;
+            }
+            .chart-container {
+                height: 320px;
+            }
+        }
+
+        /* custom scroll */
+        .student-list::-webkit-scrollbar {
+            width: 5px;
+        }
+        .student-list::-webkit-scrollbar-track {
+            background: #eef2ff;
+            border-radius: 8px;
+        }
+        .student-list::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="header">
+        <div class="title-section">
+            <h1><i class="fas fa-chart-simple"></i> Student Mark Visualizer</h1>
+            <p>Interactive bar chart | Update marks & see real-time graph</p>
+        </div>
+        <div class="stats-badge">
+            <i class="fas fa-graduation-cap"></i> dynamic chart
+        </div>
+    </div>
+
+    <div class="main-content">
+        <!-- LEFT: student management -->
+        <div class="control-panel">
+            <h3><i class="fas fa-users"></i> Student records</h3>
+            <div class="student-list" id="studentListContainer">
+                <!-- dynamic list will be injected via js -->
+            </div>
+            <div class="add-student-area">
+                <input type="text" id="newStudentName" placeholder="New student name" maxlength="25">
+                <button id="addStudentBtn"><i class="fas fa-plus-circle"></i> Add</button>
+            </div>
+            <button id="resetDefaultBtn" class="reset-btn"><i class="fas fa-rotate-left"></i> Reset to default dataset</button>
+            <div class="chart-legend-note" style="margin-top: 1rem; background: #F9FAFE; border-radius: 1rem; padding: 0.3rem;">
+                <i class="fas fa-chart-column"></i> Click ✔️ update to refresh graph
+            </div>
+        </div>
+
+        <!-- RIGHT: chart area -->
+        <div class="chart-panel">
+            <div class="chart-container">
+                <canvas id="marksChart" width="600" height="350" style="display: block; width:100%; height:100%"></canvas>
+            </div>
+            <div class="chart-legend-note">
+                <i class="fas fa-chart-line"></i> Bar chart represents marks (0-100). Edit any mark & press update.
+            </div>
+        </div>
+    </div>
+    <div class="footer-note">
+        ⚡ Real-time sync | Marks range 0–100 | Add custom students
+    </div>
+</div>
+
+<script>
+    // ------------------- DEFAULT STUDENT DATA -------------------
+    const DEFAULT_STUDENTS = [
+        { name: "Emma Watson", marks: 88 },
+        { name: "Liam Chen", marks: 74 },
+        { name: "Sophia Kumar", marks: 92 },
+        { name: "Noah Oliveira", marks: 65 },
+        { name: "Mia Rodriguez", marks: 79 }
+    ];
+
+    // Global state
+    let students = [];      // each: { name, marks }
+    let chartInstance = null;
+
+    // DOM elements
+    const studentListDiv = document.getElementById('studentListContainer');
+    const addBtn = document.getElementById('addStudentBtn');
+    const newNameInput = document.getElementById('newStudentName');
+    const resetBtn = document.getElementById('resetDefaultBtn');
+
+    // Helper: validate mark (number between 0 and 100, integer or float)
+    function validateMark(value) {
+        let num = parseFloat(value);
+        if (isNaN(num)) return 0;
+        if (num < 0) return 0;
+        if (num > 100) return 100;
+        return Math.round(num * 10) / 10;   // keep one decimal if needed but fine
+    }
+
+    // Update chart from current students array
+    function updateChart() {
+        if (!chartInstance) return;
+        const labels = students.map(s => s.name.length > 18 ? s.name.slice(0, 15) + '..' : s.name);
+        const marksData = students.map(s => s.marks);
+        chartInstance.data.labels = labels;
+        chartInstance.data.datasets[0].data = marksData;
+        
+        // dynamic background colors based on marks (green to orange/red range)
+        const backgroundColors = marksData.map(score => {
+            if (score >= 80) return 'rgba(34, 197, 94, 0.7)';   // green
+            if (score >= 60) return 'rgba(59, 130, 246, 0.7)';  // blue
+            if (score >= 40) return 'rgba(245, 158, 11, 0.7)';  // amber
+            return 'rgba(239, 68, 68, 0.7)';                    // red
+        });
+        chartInstance.data.datasets[0].backgroundColor = backgroundColors;
+        chartInstance.update();
+    }
+
+    // Render the student list (HTML + attach update callbacks)
+    function renderStudentList() {
+        if (!studentListDiv) return;
+        if (students.length === 0) {
+            studentListDiv.innerHTML = `<div style="text-align:center; padding:1rem; color:#64748b;">✨ No students. Add new ones!</div>`;
+            updateChart(); // still update chart (empty)
+            return;
+        }
+
+        let html = '';
+        students.forEach((student, idx) => {
+            const safeName = escapeHtml(student.name);
+            html += `
+                <div class="student-item" data-idx="${idx}">
+                    <div class="student-name">
+                        <i class="fas fa-user-graduate"></i>
+                        <span>${safeName}</span>
+                    </div>
+                    <div class="mark-input-group">
+                        <input type="number" id="markInput_${idx}" value="${student.marks}" step="0.5" min="0" max="100" class="mark-field">
+                        <span>marks</span>
+                        <button class="btn-update" data-index="${idx}" data-update="true"><i class="fas fa-check-circle"></i> ✔</button>
+                    </div>
+                </div>
+            `;
+        });
+        studentListDiv.innerHTML = html;
+
+        // Attach event listeners for each update button
+        document.querySelectorAll('.btn-update').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const idx = btn.getAttribute('data-index');
+                if (idx !== null) {
+                    const inputField = document.getElementById(`markInput_${idx}`);
+                    if (inputField) {
+                        let rawValue = inputField.value;
+                        let newMark = validateMark(rawValue);
+                        // update global marks
+                        students[idx].marks = newMark;
+                        // sync input field display with validated value
+                        inputField.value = newMark;
+                        // refresh both list AND chart
+                        renderStudentList();   // re-render list to keep fresh
+                        updateChart();
+                    }
+                }
+            });
+        });
+
+        // Optional: also allow pressing Enter inside input field? to make it smoother (nice to have)
+        for (let i = 0; i < students.length; i++) {
+            const inputEl = document.getElementById(`markInput_${i}`);
+            if (inputEl) {
+                inputEl.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const idxAttr = inputEl.closest('.student-item')?.getAttribute('data-idx');
+                        if (idxAttr !== null) {
+                            let newMark = validateMark(inputEl.value);
+                            students[idxAttr].marks = newMark;
+                            inputEl.value = newMark;
+                            renderStudentList();
+                            updateChart();
+                        }
+                    }
+                });
+            }
+        }
+    }
+
+    // simple escape to avoid XSS
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+
+    // Add new student
+    function addStudent() {
+        let rawName = newNameInput.value.trim();
+        if (rawName === "") {
+            alert("Please enter a student name.");
+            return;
+        }
+        // avoid duplicate names? not mandatory but friendly
+        const duplicate = students.some(s => s.name.toLowerCase() === rawName.toLowerCase());
+        if (duplicate) {
+            alert("Student with similar name already exists. Try different name.");
+            return;
+        }
+        const newStudent = {
+            name: rawName,
+            marks: 0
+        };
+        students.push(newStudent);
+        newNameInput.value = "";
+        renderStudentList();
+        updateChart();
+    }
+
+    // Reset to default dataset
+    function resetToDefault() {
+        students = DEFAULT_STUDENTS.map(s => ({ ...s }));  // deep copy
+        renderStudentList();
+        updateChart();
+    }
+
+    // Initialize Chart.js bar chart
+    function initChart() {
+        const ctx = document.getElementById('marksChart').getContext('2d');
+        // default labels & data from current students (maybe default will be set after reset)
+        const labels = students.map(s => s.name);
+        const dataValues = students.map(s => s.marks);
+        chartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: '📊 Marks (out of 100)',
+                    data: dataValues,
+                    backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                    borderColor: 'rgba(30, 64, 175, 1)',
+                    borderWidth: 1.5,
+                    borderRadius: 8,
+                    barPercentage: 0.65,
+                    categoryPercentage: 0.8,
+                    hoverBackgroundColor: 'rgba(37, 99, 235, 0.9)'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                let val = context.raw;
+                                return `${label}: ${val} / 100`;
+                            }
+                        },
+                        backgroundColor: '#0f172a',
+                        titleColor: '#f1f5f9'
+                    },
+                    legend: {
+                        position: 'top',
+                        labels: { font: { weight: 'bold', size: 12 }, usePointStyle: true, boxWidth: 12 }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        grid: { color: '#e2e8f0' },
+                        title: {
+                            display: true,
+                            text: 'Marks (0 - 100)',
+                            font: { weight: 'bold', size: 12 }
+                        },
+                        ticks: { stepSize: 20 }
+                    },
+                    x: {
+                        ticks: { 
+                            maxRotation: 35,
+                            minRotation: 25,
+                            autoSkip: true,
+                            font: { size: 11 }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Students',
+                            font: { weight: 'bold', size: 12 }
+                        }
+                    }
+                },
+                animation: {
+                    duration: 700,
+                    easing: 'easeOutQuart'
+                },
+                layout: {
+                    padding: { top: 12, bottom: 8, left: 5, right: 8 }
+                }
+            }
+        });
+    }
+
+    // Load initial data and full setup
+    function setup() {
+        // copy defaults
+        students = DEFAULT_STUDENTS.map(s => ({ ...s }));
+        initChart();           // create chart with default students
+        renderStudentList();   // render left list with update triggers
+        // after initial render ensure chart data matches students
+        updateChart();         // sync colors & data
+    }
+
+    // event listeners for global buttons
+    if (addBtn) {
+        addBtn.addEventListener('click', addStudent);
+    }
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            resetToDefault();
+        });
+    }
+    // also allow pressing Enter on add field
+    if (newNameInput) {
+        newNameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addStudent();
+            }
+        });
+    }
+
+    // start the application
+    setup();
+</script>
+</body>
+</html>
